@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tennis Scoreboard</title>
+    <style>
+        :root {
+            --court-green: #2c6e49;
+            --court-border: #d6ebc3;
+            --ball-yellow: #dfff4f;
+            --dark-bg: #1e1e1e;
+            --text-white: #ffffff;
+            --accent-blue: #4cc9f0;
+            --accent-red: #f72585;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--text-white);
+        }
+
+        .scoreboard-container {
+            background-color: var(--court-green);
+            border: 8px solid white;
+            border-radius: 12px;
+            padding: 30px;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            text-align: center;
+            position: relative;
+        }
+
+ 
+        .court-line {
+            position: absolute;
+            background-color: rgba(255,255,255,0.2);
+            z-index: 0;
+            pointer-events: none;
+        }
+        .line-h { width: 100%; height: 2px; top: 50%; left: 0; }
+        .line-v { height: 100%; width: 2px; top: 0; left: 50%; }
+
+        .content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .display-screen {
+            background-color: #000;
+            color: var(--ball-yellow);
+            font-family: 'Courier New', Courier, monospace; 
+            padding: 20px;
+            border-radius: 6px;
+            margin-bottom: 30px;
+            border: 2px solid #333;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        .score-main {
+            font-size: 3.5rem;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .status-text {
+            margin-top: 10px;
+            font-size: 1.2rem;
+            color: #fff;
+            font-weight: normal;
+            min-height: 1.5em;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .player-column {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .player-name {
+            margin-bottom: 10px;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        button {
+            background: linear-gradient(145deg, #ffffff, #e6e6e6);
+            border: none;
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            color: #333;
+            width: 100%;
+            transition: transform 0.1s, box-shadow 0.1s;
+            box-shadow: 0 4px 0 #bbb;
+        }
+
+        button:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #bbb;
+        }
+
+        button.btn-p1:hover {
+            background: var(--accent-blue);
+            color: white;
+            box-shadow: 0 4px 0 #2b8fa8;
+        }
+
+        button.btn-p2:hover {
+            background: var(--accent-red);
+            color: white;
+            box-shadow: 0 4px 0 #a61e5c;
+        }
+
+        .reset-btn {
+            margin-top: 30px;
+            background: transparent;
+            border: 2px solid rgba(255,255,255,0.5);
+            color: white;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+            box-shadow: none;
+            width: auto;
+        }
+
+        .reset-btn:hover {
+            background: rgba(255,255,255,0.1);
+            box-shadow: none;
+        }
+
+        /* Winner Animation */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .winner {
+            color: var(--ball-yellow);
+            animation: pulse 1s infinite;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="scoreboard-container">
+        <!-- Decorative background lines -->
+        <div class="court-line line-h"></div>
+        <div class="court-line line-v"></div>
+
+        <div class="content">
+            <div class="header">Match Scoreboard</div>
+
+            <div class="display-screen">
+                <div id="score-display" class="score-main">0 : 0</div>
+                <div id="status-display" class="status-text">Game Start</div>
+            </div>
+
+            <div class="controls">
+                <div class="player-column">
+                    <div class="player-name">Player One</div>
+                    <button class="btn-p1" id="btn-p1" onclick="addPoint(1)">Score Point</button>
+                </div>
+
+                <div class="player-column">
+                    <div class="player-name">Player Two</div>
+                    <button class="btn-p2" id="btn-p2" onclick="addPoint(2)">Score Point</button>
+                </div>
+            </div>
+
+            <button class="reset-btn" onclick="resetGame()">Reset Game</button>
+        </div>
+    </div>
+
+    <script>
+        // State variables
+        let p1Score = 0;
+        let p2Score = 0;
+        let isGameOver = false;
+
+        // Standard tennis score mapping
+        const scoreMap = ["0", "15", "30", "40"];
+
+        const displayEl = document.getElementById('score-display');
+        const statusEl = document.getElementById('status-display');
+        const btnP1 = document.getElementById('btn-p1');
+        const btnP2 = document.getElementById('btn-p2');
+
+        function addPoint(player) {
+            if (isGameOver) return;
+
+            if (player === 1) {
+                p1Score++;
+            } else {
+                p2Score++;
+            }
+
+            updateDisplay();
+        }
+
+        function updateDisplay() {
+            // 1. Check for Win Condition
+            // A player wins if they have > 3 points (40+) AND are ahead by 2 or more
+            if ((p1Score > 3 || p2Score > 3) && Math.abs(p1Score - p2Score) >= 2) {
+                endGame(p1Score > p2Score ? "Player One" : "Player Two");
+                return;
+            }
+
+            // 2. Check for Deuce / Advantage logic
+            // Deuce logic applies when both players have at least 3 points (40)
+            if (p1Score >= 3 && p2Score >= 3) {
+                if (p1Score === p2Score) {
+                    // Deuce
+                    displayEl.textContent = "Deuce";
+                    statusEl.textContent = "Scores are level";
+                } else if (p1Score > p2Score) {
+                    // Advantage P1
+                    displayEl.textContent = "Adv : 40"; // Or just "Advantage"
+                    statusEl.textContent = "Advantage Player One";
+                } else {
+                    // Advantage P2
+                    displayEl.textContent = "40 : Adv"; // Or just "Advantage"
+                    statusEl.textContent = "Advantage Player Two";
+                }
+            } 
+            // 3. Standard Scoring (0, 15, 30, 40)
+            else {
+                // Map internal integer to tennis string. 
+                // If score goes beyond 3 in non-deuce logic (which shouldn't happen with logic above), clamp to 40
+                const s1 = p1Score > 3 ? 40 : scoreMap[p1Score];
+                const s2 = p2Score > 3 ? 40 : scoreMap[p2Score];
+                
+                displayEl.textContent = `${s1} : ${s2}`;
+                statusEl.textContent = getLeaderText();
+            }
+        }
+
+        function getLeaderText() {
+            if (p1Score === 0 && p2Score === 0) return "Game Start";
+            if (p1Score === p2Score) return "All Square";
+            return p1Score > p2Score ? "Player One Leading" : "Player Two Leading";
+        }
+
+        function endGame(winnerName) {
+            isGameOver = true;
+            displayEl.textContent = "GAME";
+            displayEl.classList.add('winner');
+            statusEl.textContent = `${winnerName} Wins!`;
+            
+            // Disable buttons visually
+            btnP1.style.opacity = "0.5";
+            btnP1.style.cursor = "not-allowed";
+            btnP2.style.opacity = "0.5";
+            btnP2.style.cursor = "not-allowed";
+        }
+
+        function resetGame() {
+            p1Score = 0;
+            p2Score = 0;
+            isGameOver = false;
+            
+            // Reset UI
+            displayEl.textContent = "0 : 0";
+            displayEl.classList.remove('winner');
+            statusEl.textContent = "Game Start";
+            
+            btnP1.style.opacity = "1";
+            btnP1.style.cursor = "pointer";
+            btnP2.style.opacity = "1";
+            btnP2.style.cursor = "pointer";
+        }
+    </script>
+</body>
+</html>
